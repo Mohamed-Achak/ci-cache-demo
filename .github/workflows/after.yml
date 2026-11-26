@@ -1,0 +1,36 @@
+name: after-fast-and-cheap
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "tests/**"
+      - "scripts/**"
+      - "requirements.txt"
+      - ".github/workflows/after.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+
+      - name: Restore AI review cache
+        uses: actions/cache@v4
+        with:
+          path: .review-cache
+          key: ai-review-${{ hashFiles('app/**/*.py', 'scripts/ai_review.py') }}
+
+      - name: AI review (skipped by the cache if code is unchanged)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python scripts/ai_review.py
