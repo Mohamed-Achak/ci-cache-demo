@@ -1,0 +1,21 @@
+name: before-slow-and-costly
+on:
+  workflow_dispatch:
+  push:
+    branches: [before-demo]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+      - name: AI review (a paid model call every time)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          REVIEW_CACHE_DIR: .no-cache
+        run: python scripts/ai_review.py
